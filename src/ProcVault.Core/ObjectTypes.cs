@@ -18,6 +18,7 @@ public static class ObjectTypes
 
     public static string ToName(string typeCode) => typeCode switch
     {
+
         Procedure => "Procedure",
         View => "View",
         ScalarFunction => "Scalar function",

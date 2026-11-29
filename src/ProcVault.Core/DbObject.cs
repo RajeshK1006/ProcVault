@@ -20,5 +20,6 @@ public sealed record DbObject(
     /// </summary>
     public bool IsEncrypted => Definition is null;
 
+
     public string TypeName => ObjectTypes.ToName(TypeCode);
 }
