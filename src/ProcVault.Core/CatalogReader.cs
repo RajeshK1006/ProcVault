@@ -1,4 +1,6 @@
 using System.Data.Common;
+using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace ProcVault.Core;
 
@@ -7,10 +9,10 @@ namespace ProcVault.Core;
 /// Needs only VIEW DEFINITION permission: it never writes to the database.
 /// </summary>
 /// <remarks>
-/// Depends on <see cref="DbConnection"/> rather than SqlConnection so Core has no package
-/// dependencies and can be tested with a fake connection.
+/// Depends on <see cref="DbConnection"/> rather than SqlConnection so Core has no SQL Server
+/// package dependency and can be tested with a fake connection.
 /// </remarks>
-public sealed class CatalogReader(Func<DbConnection> connectionFactory)
+public sealed class CatalogReader(Func<DbConnection> connectionFactory, ILogger<CatalogReader> logger)
 {
     // sys.objects stores create_date / modify_date in the server's local time.
     // We shift them to UTC using the server's current offset (edge case 8).
@@ -36,7 +38,10 @@ public sealed class CatalogReader(Func<DbConnection> connectionFactory)
 
     public async Task<IReadOnlyList<DbObject>> ReadAsync(CancellationToken ct = default)
     {
+        var stopwatch = Stopwatch.StartNew();
+
         await using var connection = connectionFactory();
+        logger.LogDebug("Opening connection to {DataSource}/{Database}", connection.DataSource, connection.Database);
         await connection.OpenAsync(ct);
 
         await using var command = connection.CreateCommand();
@@ -47,15 +52,25 @@ public sealed class CatalogReader(Func<DbConnection> connectionFactory)
         var objects = new List<DbObject>();
         while (await reader.ReadAsync(ct))
         {
-            objects.Add(new DbObject(
+            var obj = new DbObject(
                 ObjectId: reader.GetInt32(0),
                 SchemaName: reader.GetString(1),
                 Name: reader.GetString(2),
                 TypeCode: reader.GetString(3),
                 CreatedUtc: DateTime.SpecifyKind(reader.GetDateTime(4), DateTimeKind.Utc),
                 ModifiedUtc: DateTime.SpecifyKind(reader.GetDateTime(5), DateTimeKind.Utc),
-                Definition: reader.IsDBNull(6) ? null : reader.GetString(6)));
+                Definition: reader.IsDBNull(6) ? null : reader.GetString(6));
+
+            if (obj.IsEncrypted)
+            {
+                logger.LogWarning("{Object} is encrypted; only metadata will be tracked", obj.FullName);
+            }
+
+            objects.Add(obj);
         }
+
+        logger.LogInformation("Read {Count} objects from the catalog in {ElapsedMs} ms",
+            objects.Count, stopwatch.ElapsedMilliseconds);
 
         return objects;
     }

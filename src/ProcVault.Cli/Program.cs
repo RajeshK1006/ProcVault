@@ -1,41 +1,80 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using ProcVault.Core;
 
-// Configuration: user secrets (local dev) + environment variables (PROCVAULT_ prefix).
-// No connection string is ever stored in the repo (edge case 12).
+// ---------------------------------------------------------------------------
+// Configuration. Later sources override earlier ones:
+//   appsettings.json        committed; no passwords (Windows auth only)
+//   appsettings.Local.json  git-ignored; your machine-specific overrides
+//   user secrets            outside the repo; for connection strings with passwords
+//   environment variables   PROCVAULT_ prefix, e.g. PROCVAULT_ConnectionStrings__Demo
+// ---------------------------------------------------------------------------
 var config = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.json", optional: false)
+    .AddJsonFile("appsettings.Local.json", optional: true)
     .AddUserSecrets<Program>(optional: true)
     .AddEnvironmentVariables(prefix: "PROCVAULT_")
     .Build();
 
+// ---------------------------------------------------------------------------
+// Logging: code logs through ILogger; log4net writes the output.
+// Levels are decided in log4net.config, so ILogger passes everything through.
+// ---------------------------------------------------------------------------
+var log4NetConfig = Path.Combine(AppContext.BaseDirectory, config["Logging:Log4NetConfigFile"] ?? "log4net.config");
+
+using var loggerFactory = LoggerFactory.Create(builder => builder
+    .SetMinimumLevel(LogLevel.Trace)
+    .AddLog4Net(log4NetConfig));
+
+var log = loggerFactory.CreateLogger("ProcVault");
+
 var connectionString = config.GetConnectionString("Demo");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    Console.Error.WriteLine("""
-        No connection string found. Set one with:
-          dotnet user-secrets set "ConnectionStrings:Demo" "Server=localhost;Database=ProcVaultDemo;Trusted_Connection=True;TrustServerCertificate=True" --project src/ProcVault.Cli
-        """);
+    log.LogError("No connection string 'Demo' found in appsettings.json, appsettings.Local.json, user secrets or environment variables");
     return 1;
 }
 
+// Log where we connect, never the full connection string (it may contain a password).
+var target = new SqlConnectionStringBuilder(connectionString);
+log.LogInformation("ProcVault starting. Target: {Server}/{Database}", target.DataSource, target.InitialCatalog);
+
 var command = args.FirstOrDefault() ?? "list";
 
-switch (command)
+try
 {
-    case "list":
-        var reader = new CatalogReader(() => new SqlConnection(connectionString));
-        var objects = await reader.ReadAsync();
-        PrintObjects(objects);
-        return 0;
+    switch (command)
+    {
+        case "list":
+            var reader = new CatalogReader(
+                () => new SqlConnection(connectionString),
+                loggerFactory.CreateLogger<CatalogReader>());
 
-    default:
-        Console.Error.WriteLine($"Unknown command '{command}'. Available: list");
-        return 1;
+            var objects = await reader.ReadAsync();
+            PrintObjects(objects);
+            return 0;
+
+        default:
+            log.LogError("Unknown command '{Command}'. Available: list", command);
+            return 1;
+    }
+}
+catch (SqlException ex)
+{
+    log.LogError(ex, "SQL Server error while running '{Command}': {Message}", command, ex.Message);
+    return 2;
+}
+catch (Exception ex)
+{
+    log.LogCritical(ex, "Unexpected error while running '{Command}'", command);
+    return 3;
 }
 
 static void PrintObjects(IReadOnlyList<DbObject> objects)
 {
+    Console.WriteLine();
     Console.WriteLine($"{"Object",-40} {"Type",-22} {"Modified (UTC)",-20} {"Definition",10}");
     Console.WriteLine(new string('-', 95));
 
