@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ProcVault.Core;
+using ProcVault.Infrastructure;
 
 // ---------------------------------------------------------------------------
 // Configuration. Later sources override earlier ones:
@@ -41,6 +42,19 @@ if (string.IsNullOrWhiteSpace(connectionString))
 var target = new SqlConnectionStringBuilder(connectionString);
 log.LogInformation("ProcVault starting. Target: {Server}/{Database}", target.DataSource, target.InitialCatalog);
 
+// The vault (git repo with the .sql history) lives OUTSIDE this source repo: it holds database code,
+// which must never end up on GitHub. Default: %LOCALAPPDATA%\ProcVault\vault
+var vaultPath = config["Vault:Path"];
+if (string.IsNullOrWhiteSpace(vaultPath))
+{
+    vaultPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProcVault", "vault");
+}
+
+var catalog = new CatalogReader(
+    () => new SqlConnection(connectionString),
+    loggerFactory.CreateLogger<CatalogReader>());
+
 var command = args.FirstOrDefault() ?? "list";
 
 try
@@ -48,16 +62,23 @@ try
     switch (command)
     {
         case "list":
-            var reader = new CatalogReader(
-                () => new SqlConnection(connectionString),
-                loggerFactory.CreateLogger<CatalogReader>());
+            PrintObjects(await catalog.ReadAsync());
+            return 0;
 
-            var objects = await reader.ReadAsync();
-            PrintObjects(objects);
+        case "snapshot":
+            var snapshot = new SnapshotService(
+                catalog,
+                new VaultStore(vaultPath),
+                new GitVersionControl(vaultPath),
+                TimeProvider.System,
+                loggerFactory.CreateLogger<SnapshotService>());
+
+            var result = await snapshot.RunAsync(new DatabaseTarget(target.DataSource, target.InitialCatalog));
+            PrintSnapshot(result, vaultPath);
             return 0;
 
         default:
-            log.LogError("Unknown command '{Command}'. Available: list", command);
+            log.LogError("Unknown command '{Command}'. Available: list, snapshot", command);
             return 1;
     }
 }
@@ -70,6 +91,29 @@ catch (Exception ex)
 {
     log.LogCritical(ex, "Unexpected error while running '{Command}'", command);
     return 3;
+}
+
+static void PrintSnapshot(SnapshotResult result, string vaultPath)
+{
+    Console.WriteLine();
+    if (result.IsBaseline)
+    {
+        Console.WriteLine($"Baseline created: {result.ObjectCount} objects saved to {vaultPath}");
+        return;
+    }
+
+    if (result.Changes.Count == 0)
+    {
+        Console.WriteLine($"No changes. {result.ObjectCount} objects checked.");
+        return;
+    }
+
+    Console.WriteLine($"{result.Changes.Count} change(s), {result.CommitCount} commit(s):");
+    foreach (var change in result.Changes)
+    {
+        var detail = change.Kind == ChangeKind.Renamed ? $"  (was {change.Previous!.FullName})" : "";
+        Console.WriteLine($"  {change.Kind,-10} {change.FullName}{detail}");
+    }
 }
 
 static void PrintObjects(IReadOnlyList<DbObject> objects)

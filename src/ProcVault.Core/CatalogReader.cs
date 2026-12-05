@@ -12,7 +12,7 @@ namespace ProcVault.Core;
 /// Depends on <see cref="DbConnection"/> rather than SqlConnection so Core has no SQL Server
 /// package dependency and can be tested with a fake connection.
 /// </remarks>
-public sealed class CatalogReader(Func<DbConnection> connectionFactory, ILogger<CatalogReader> logger)
+public sealed class CatalogReader(Func<DbConnection> connectionFactory, ILogger<CatalogReader> logger): ICatalogReader
 {
     // sys.objects stores create_date / modify_date in the server's local time.
     // We shift them to UTC using the server's current offset (edge case 8).

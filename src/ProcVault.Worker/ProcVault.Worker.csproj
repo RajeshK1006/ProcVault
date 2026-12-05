@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-ProcVault.Worker-6e533801-b57c-4954-ad60-a47c44f830a9</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Remove="log4net.config" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="log4net.config">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="log4net"   />
+    <PackageReference Include="Microsoft.Data.SqlClient"   />
+    <PackageReference Include="Microsoft.Extensions.Hosting"   />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices"   />
+    <PackageReference Include="Microsoft.Extensions.Logging.Log4Net.AspNetCore"   />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ProcVault.Core\ProcVault.Core.csproj" />
+    <ProjectReference Include="..\ProcVault.Infrastructure\ProcVault.Infrastructure.csproj" />
+  </ItemGroup>
+
+	<ItemGroup>
+		<!-- Copied next to the .exe: a Windows Service runs from its install folder, not from the project. -->
+		<Content Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" />
+		<Content Update="log4net.config" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

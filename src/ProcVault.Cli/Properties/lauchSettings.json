@@ -1,0 +1,12 @@
+﻿{
+  "profiles": {
+    "ProcVault list": {
+      "commandName": "Project",
+      "commandLineArgs": "list"
+    },
+    "ProcVault snapshot": {
+      "commandName": "Project",
+      "commandLineArgs": "snapshot"
+    }
+  }
+}
