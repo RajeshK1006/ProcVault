@@ -1,4 +1,4 @@
-﻿namespace ProcVault.Core;
+namespace ProcVault.Core;
 
 /// <summary>
 /// Settings bound from the "ProcVault" section of appsettings.json.
@@ -39,7 +39,7 @@ public sealed class EmailOptions
     public string Host { get; set; } = "localhost";
     public int Port { get; set; } = 25;
     public bool UseStartTls { get; set; }
-    public string From { get; set; } = "rajesh.kofficialmail@gmail.com";
+    public string From { get; set; } = "procvault@localhost";
     public List<string> To { get; set; } = [];
 
     /// <summary>Leave empty for servers without authentication (like smtp4dev). Put real credentials in user secrets.</summary>
