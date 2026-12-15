@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Abstractions;
 using ProcVault.Core;
 using static ProcVault.Tests.TestData;
 
@@ -142,25 +142,5 @@ public sealed class SnapshotServiceTests : IDisposable
         Assert.Equal(ChangeKind.Recreated, Assert.Single(result.Changes).Kind);
         Assert.True(_vault.FileExists(ProcAPath));
         Assert.Contains("check permissions", _git.Commits[1].Message);
-    }
-
-    private sealed class FakeCatalog : ICatalogReader
-    {
-        public IReadOnlyList<DbObject> Objects { get; set; } = [];
-
-        public Task<IReadOnlyList<DbObject>> ReadAsync(CancellationToken ct = default) => Task.FromResult(Objects);
-    }
-
-    private sealed class FakeVersionControl : IVersionControl
-    {
-        public List<VaultCommit> Commits { get; } = [];
-
-        public void EnsureRepository() { }
-
-        public bool CommitAll(VaultCommit commit)
-        {
-            Commits.Add(commit);
-            return true;
-        }
     }
 }
