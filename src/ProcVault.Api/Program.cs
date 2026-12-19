@@ -4,6 +4,8 @@ using ProcVault.Api;
 using ProcVault.Core;
 using ProcVault.Infrastructure;
 
+
+LibGit2Sharp.GlobalSettings.SetOwnerValidation(false);
 var builder = WebApplication.CreateBuilder(args);
 
 // Same conventions as the Worker: machine-specific settings in a git-ignored file.
