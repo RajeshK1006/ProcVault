@@ -100,4 +100,29 @@ public sealed class SnapshotCycleTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _cycle.RunAsync(cts.Token));
     }
+
+    [Fact]
+    public async Task BrokenAudit_IsEmailedOnce_ThenRestored()
+    {
+        var vault = new VaultStore(_vaultPath);
+        var catalog = new FakeCatalog { Objects = [Proc(1, "usp_A", "SELECT 1")] };
+        var audit = new FakeDdlEventSource();
+        var git = new DiskVersionControl(_vaultPath);
+        var snapshot = new SnapshotService(catalog, vault, git, _clock, NullLogger<SnapshotService>.Instance);
+        var events = new EventModeService(audit, snapshot, vault, git, NullLogger<EventModeService>.Instance);
+        var cycle = new SnapshotCycle(
+            [new MonitoredDatabase("Plant", true, new DatabaseTarget("localhost", "ManufacturingPlant"), snapshot, events)],
+            _notifier, _clock, TimeSpan.FromSeconds(60), NullLogger<SnapshotCycle>.Instance);
+
+        await cycle.RunAsync();                                   // healthy baseline: no email
+        audit.Health = AuditHealth.TriggerMissing;
+        await cycle.RunAsync();                                   // broken: one alert
+        await cycle.RunAsync();                                   // still broken: no repeat
+        audit.Health = AuditHealth.Ok;
+        await cycle.RunAsync();                                   // fixed: one "restored"
+
+        Assert.Equal(
+            new[] { "[ProcVault] PROD Plant: audit trigger missing", "[ProcVault] PROD Plant: audit restored" },
+            _notifier.Sent.Select(m => m.Subject).ToArray());
+    }
 }

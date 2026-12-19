@@ -10,4 +10,8 @@ public sealed record TrackedObject(
     string Path);
 
 /// <summary>Saved after every run, per database. No state file means the next run is the baseline.</summary>
-public sealed record VaultState(DateTime LastRunUtc, IReadOnlyList<TrackedObject> Objects);
+/// <param name="LastEventId">
+/// Event mode only: Id of the last audit row processed. The next run reads rows after it, so a restart
+/// continues exactly where it stopped. Defaults to 0 so state files written before event mode still load.
+/// </param>
+public sealed record VaultState(DateTime LastRunUtc, IReadOnlyList<TrackedObject> Objects, long LastEventId = 0);

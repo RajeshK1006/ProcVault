@@ -113,8 +113,16 @@ public sealed class SnapshotWorker(
             var catalog = new CatalogReader(() => new SqlConnection(connectionString), loggerFactory.CreateLogger<CatalogReader>());
             var snapshot = new SnapshotService(catalog, vault, git, clock, loggerFactory.CreateLogger<SnapshotService>());
 
-            result.Add(new MonitoredDatabase(db.Name, db.IsProduction, target, snapshot));
-            logger.LogInformation("Monitoring {Name} ({Target}){Production}", db.Name, target.Label, db.IsProduction ? " [PRODUCTION]" : "");
+            EventModeService? events = null;
+            if (db.Mode == MonitoringMode.Events)
+            {
+                var source = new DdlEventReader(() => new SqlConnection(connectionString), loggerFactory.CreateLogger<DdlEventReader>());
+                events = new EventModeService(source, snapshot, vault, git, loggerFactory.CreateLogger<EventModeService>());
+            }
+
+            result.Add(new MonitoredDatabase(db.Name, db.IsProduction, target, snapshot, events));
+            logger.LogInformation("Monitoring {Name} ({Target}) in {Mode} mode{Production}",
+                db.Name, target.Label, db.Mode, db.IsProduction ? " [PRODUCTION]" : "");
         }
 
         return result;

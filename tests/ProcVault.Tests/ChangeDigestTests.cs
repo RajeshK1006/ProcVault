@@ -100,4 +100,31 @@ public class ChangeDigestTests
         Assert.Contains("DROP", message.Body);
         Assert.Contains("time unknown", message.Body);
     }
+
+    [Fact]
+    public void EventChange_ShowsWhoMadeIt()
+    {
+        var change = new ReportedChange(ChangeKind.Modified, "[dbo].[usp_A]", null, T0, @"DOMAIN\dev1");
+
+        var message = ChangeDigest.Build(Target, [change], "Demo", false)!;
+
+        Assert.Contains(@"ALTER     [dbo].[usp_A] by DOMAIN\dev1  (2026-11-29 08:00 UTC)", message.Body);
+    }
+
+    [Fact]
+    public void AuditProblem_NamesTheProblem_AndTheFix()
+    {
+        var message = ChangeDigest.AuditProblem(Target, "Plant", isProduction: true, AuditHealth.TriggerDisabled);
+
+        Assert.Equal("[ProcVault] PROD Plant: audit trigger disabled", message.Subject);
+        Assert.Contains("ENABLE TRIGGER ProcVault_DdlAudit ON DATABASE;", message.Body);
+    }
+
+    [Fact]
+    public void AuditProblem_MissingTrigger_PointsToTheScript()
+    {
+        var message = ChangeDigest.AuditProblem(Target, "Plant", isProduction: true, AuditHealth.TriggerMissing);
+
+        Assert.Contains("db/03_event_mode.sql", message.Body);
+    }
 }

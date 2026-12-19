@@ -143,4 +143,24 @@ public sealed class SnapshotServiceTests : IDisposable
         Assert.True(_vault.FileExists(ProcAPath));
         Assert.Contains("check permissions", _git.Commits[1].Message);
     }
+
+    [Fact]
+    public async Task ChangeThatGitFindsNothingToCommit_IsNotReported()
+    {
+        var git = new DiskVersionControl(_vaultPath);
+        var service = new SnapshotService(_catalog, _vault, git,
+            new FixedTimeProvider(new DateTimeOffset(T0.AddHours(1))), NullLogger<SnapshotService>.Instance);
+        _catalog.Objects = [Proc(1, "usp_A", "SELECT 1")];
+        await service.RunAsync(Target);
+
+        // Event mode already wrote the new text to the file before the snapshot runs.
+        _vault.WriteFile(ProcAPath, "SELECT 2\n");
+        git.CommitAll(new VaultCommit("ALTER by event", "dev1", "x", T0));
+        _catalog.Objects = [Proc(1, "usp_A", "SELECT 2", T0.AddMinutes(5))];
+
+        var result = await service.RunAsync(Target);
+
+        Assert.Empty(result.Changes);
+        Assert.Equal(0, result.CommitCount);
+    }
 }

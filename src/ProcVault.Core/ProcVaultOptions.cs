@@ -31,6 +31,12 @@ public sealed class DatabaseOptions
     public bool IsProduction { get; set; }
 
     public bool Enabled { get; set; } = true;
+    /// <summary>
+    /// Snapshot (default): read-only polling. Events: read the audit table written by the DDL trigger
+    /// from db/03_event_mode.sql, so every change is captured with who made it.
+    /// </summary>
+    public MonitoringMode Mode { get; set; } = MonitoringMode.Snapshot;
+
 }
 
 public sealed class EmailOptions
@@ -45,4 +51,10 @@ public sealed class EmailOptions
     /// <summary>Leave empty for servers without authentication (like smtp4dev). Put real credentials in user secrets.</summary>
     public string? UserName { get; set; }
     public string? Password { get; set; }
+}
+
+public enum MonitoringMode
+{
+    Snapshot,
+    Events,
 }

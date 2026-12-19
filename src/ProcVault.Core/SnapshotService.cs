@@ -8,7 +8,7 @@ public sealed record SnapshotResult(
     int ObjectCount,
     IReadOnlyList<ObjectChange> Changes,
     int CommitCount,
-     DateTime? PreviousRunUtc);
+    DateTime? PreviousRunUtc);
 
 /// <summary>
 /// Snapshot mode: read the catalog, compare with the saved state, write changed files and commit each change.
@@ -42,7 +42,7 @@ public sealed class SnapshotService(
             ? Baseline(target, objects, paths, now)
             : ApplyChanges(target, objects, paths, previous, now);
 
-        vault.SaveState(target, BuildState(objects, paths, now));
+        vault.SaveState(target, BuildState(objects, paths, now, previous?.LastEventId ?? 0));
         return result;
     }
 
@@ -63,7 +63,6 @@ public sealed class SnapshotService(
             AuthorName, AuthorEmail, now));
 
         logger.LogInformation("Baseline for {Target}: {Count} objects saved", target.Label, objects.Count);
-        
         return new SnapshotResult(target, IsBaseline: true, objects.Count, [], committed ? 1 : 0, PreviousRunUtc: null);
     }
 
@@ -79,24 +78,25 @@ public sealed class SnapshotService(
         // Never delete a path that a current object is using (e.g. a renamed object's old name was re-used).
         var pathsInUse = paths.Values.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var commits = 0;
+        // Only changes that produced a commit are reported. In event mode the events usually commit first,
+        // so when the snapshot runs afterwards the file already has that content: git finds nothing to
+        // commit and the change isn't reported (or emailed) twice.
+        var committed = new List<ObjectChange>();
         foreach (var change in changeSet.Changes)
         {
             Apply(change, pathsInUse);
 
             if (versionControl.CommitAll(BuildCommit(target, change, now)))
             {
-                commits++;
+                committed.Add(change);
+                logger.LogInformation("{Kind} {Object} in {Target}", change.Kind, change.FullName, target.Label);
             }
-
-            logger.LogInformation("{Kind} {Object} in {Target}", change.Kind, change.FullName, target.Label);
         }
 
         logger.LogInformation("{Target}: {Changes} changes, {Unchanged} unchanged, {Commits} commits",
-            target.Label, changeSet.Changes.Count, changeSet.UnchangedCount, commits);
+            target.Label, committed.Count, changeSet.UnchangedCount, committed.Count);
 
-        
-        return new SnapshotResult(target, IsBaseline: false, objects.Count, changeSet.Changes, commits, previous.LastRunUtc);
+        return new SnapshotResult(target, IsBaseline: false, objects.Count, committed, committed.Count, previous.LastRunUtc);
     }
 
     private void Apply(ObjectChange change, HashSet<string> pathsInUse)
@@ -152,8 +152,10 @@ public sealed class SnapshotService(
     private static VaultState BuildState(
         IReadOnlyList<DbObject> objects,
         IReadOnlyDictionary<int, string> paths,
-        DateTimeOffset now) =>
+        DateTimeOffset now,
+        long lastEventId) =>
         new(now.UtcDateTime, objects
             .Select(o => new TrackedObject(o.ObjectId, o.FullName, o.TypeCode, DefinitionHasher.Hash(o), o.ModifiedUtc, paths[o.ObjectId]))
-            .ToList());
+            .ToList(),
+            lastEventId);
 }

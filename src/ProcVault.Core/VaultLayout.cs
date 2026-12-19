@@ -50,10 +50,8 @@ public static class VaultLayout
     /// </summary>
     public static IReadOnlyDictionary<int, string> AssignPaths(DatabaseTarget target, IEnumerable<DbObject> objects)
     {
-        var root = $"{Sanitize(target.Server)}/{Sanitize(target.Database)}";
-
         var basePaths = objects
-            .Select(o => (o.ObjectId, Path: $"{root}/{Sanitize(o.SchemaName)}/{TypeFolder(o.TypeCode)}/{Sanitize(o.Name)}"))
+            .Select(o => (o.ObjectId, Path: BasePath(target, o.SchemaName, o.Name, o.TypeCode)))
             .ToList();
 
         var colliding = basePaths
@@ -68,11 +66,39 @@ public static class VaultLayout
     }
 
     /// <summary>
+    /// Path for a single object, used by event mode (an audit event knows schema, name and type but no object_id).
+    /// Same layout as <see cref="AssignPaths"/>, without the collision suffix.
+    /// </summary>
+    public static string PathFor(DatabaseTarget target, string schema, string name, string typeCode) =>
+        $"{BasePath(target, schema, name, typeCode)}.sql";
+
+    /// <summary>
+    /// Maps the ObjectType of an audit event (PROCEDURE, VIEW, FUNCTION) to a sys.objects type code.
+    /// All function kinds share the Functions folder, so FN stands in for IF and TF too.
+    /// Returns null for types ProcVault doesn't track.
+    /// </summary>
+    public static string? TypeCodeFor(string? eventObjectType) => eventObjectType?.ToUpperInvariant() switch
+    {
+        "PROCEDURE" => ObjectTypes.Procedure,
+        "VIEW" => ObjectTypes.View,
+        "FUNCTION" => ObjectTypes.ScalarFunction,
+        _ => null,
+    };
+
+    /// <summary>
     /// File content for an object: the normalized definition, so a restored file is exactly runnable.
     /// Encrypted objects get a comment instead, because their text cannot be read (edge case 4).
     /// </summary>
     public static string Render(DbObject obj) => obj.IsEncrypted
-        ? $"-- {obj.FullName} is encrypted (WITH ENCRYPTION); its definition cannot be read.\n" +
-          $"-- Last modified (UTC): {obj.ModifiedUtc:yyyy-MM-dd HH:mm:ss}\n"
-        : DefinitionHasher.Normalize(obj.Definition!) + "\n";
+        ? RenderEncrypted(obj.FullName, obj.ModifiedUtc)
+        : RenderDefinition(obj.Definition!);
+
+    public static string RenderDefinition(string definition) => DefinitionHasher.Normalize(definition) + "\n";
+
+    public static string RenderEncrypted(string fullName, DateTime modifiedUtc) =>
+        $"-- {fullName} is encrypted (WITH ENCRYPTION); its definition cannot be read.\n" +
+        $"-- Last modified (UTC): {modifiedUtc:yyyy-MM-dd HH:mm:ss}\n";
+
+    private static string BasePath(DatabaseTarget target, string schema, string name, string typeCode) =>
+        $"{Sanitize(target.Server)}/{Sanitize(target.Database)}/{Sanitize(schema)}/{TypeFolder(typeCode)}/{Sanitize(name)}";
 }
