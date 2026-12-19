@@ -63,7 +63,7 @@ public sealed class SnapshotService(
             AuthorName, AuthorEmail, now));
 
         logger.LogInformation("Baseline for {Target}: {Count} objects saved", target.Label, objects.Count);
-        //return new SnapshotResult(target, IsBaseline: true, objects.Count, [], committed ? 1 : 0);
+        
         return new SnapshotResult(target, IsBaseline: true, objects.Count, [], committed ? 1 : 0, PreviousRunUtc: null);
     }
 
@@ -95,7 +95,7 @@ public sealed class SnapshotService(
         logger.LogInformation("{Target}: {Changes} changes, {Unchanged} unchanged, {Commits} commits",
             target.Label, changeSet.Changes.Count, changeSet.UnchangedCount, commits);
 
-        //return new SnapshotResult(target, IsBaseline: false, objects.Count, changeSet.Changes, commits);
+        
         return new SnapshotResult(target, IsBaseline: false, objects.Count, changeSet.Changes, commits, previous.LastRunUtc);
     }
 

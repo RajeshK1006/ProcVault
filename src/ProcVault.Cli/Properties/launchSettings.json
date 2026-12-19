@@ -1,8 +1,12 @@
-{
+﻿{
   "profiles": {
-    "ProcVault.Cli": {
+    "ProcVault list": {
       "commandName": "Project",
-      "commandLineArgs": "\r\n"
+      "commandLineArgs": "list"
+    },
+    "ProcVault snapshot": {
+      "commandName": "Project",
+      "commandLineArgs": "snapshot"
     }
   }
 }
