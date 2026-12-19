@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.10.12217.157 stable
+VisualStudioVersion = 18.10.12217.157
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{DBB0ABB0-81A5-422C-BE4A-0858F9C78AD5}"
 EndProject
@@ -16,6 +16,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProcVault.Infrastructure", "src\ProcVault.Infrastructure\ProcVault.Infrastructure.csproj", "{929EEC59-6F26-4103-B489-9A9DE8280FAD}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProcVault.Worker", "src\ProcVault.Worker\ProcVault.Worker.csproj", "{283AAB6E-E4FE-4735-9380-C8CD9042E96A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProcVault.Api", "src\ProcVault.Api\ProcVault.Api.csproj", "{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -87,6 +89,18 @@ Global
 		{283AAB6E-E4FE-4735-9380-C8CD9042E96A}.Release|x64.Build.0 = Release|Any CPU
 		{283AAB6E-E4FE-4735-9380-C8CD9042E96A}.Release|x86.ActiveCfg = Release|Any CPU
 		{283AAB6E-E4FE-4735-9380-C8CD9042E96A}.Release|x86.Build.0 = Release|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Debug|x64.Build.0 = Debug|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Debug|x86.Build.0 = Debug|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Release|x64.ActiveCfg = Release|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Release|x64.Build.0 = Release|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Release|x86.ActiveCfg = Release|Any CPU
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -97,6 +111,7 @@ Global
 		{0220AC16-A363-4000-8BF7-A9702420F598} = {35FDFEB0-9C63-4494-9924-8DA0E0353399}
 		{929EEC59-6F26-4103-B489-9A9DE8280FAD} = {DBB0ABB0-81A5-422C-BE4A-0858F9C78AD5}
 		{283AAB6E-E4FE-4735-9380-C8CD9042E96A} = {DBB0ABB0-81A5-422C-BE4A-0858F9C78AD5}
+		{78DD04CF-FF81-4F64-A0AD-AD2DC87194BD} = {DBB0ABB0-81A5-422C-BE4A-0858F9C78AD5}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {287E78D1-8727-400F-BA1D-039C3779363E}
